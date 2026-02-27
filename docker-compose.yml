@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reviewerai
+      POSTGRES_USER: reviewerai
+      POSTGRES_PASSWORD: reviewerai
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reviewerai -d reviewerai"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  reviewer-ai-api:
+    build:
+      context: ./src/ReviewerAi.Api
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=reviewerai;Username=reviewerai;Password=reviewerai
+      GitHub__AppId: ${GitHub__AppId}
+      GitHub__PrivateKeyPem: ${GitHub__PrivateKeyPem}
+      GitHub__WebhookSecret: ${GitHub__WebhookSecret}
+      GitHub__ClientId: ${GitHub__ClientId}
+      OpenAi__ApiKey: ${OpenAi__ApiKey}
+      OpenAi__Model: gpt-4o
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
